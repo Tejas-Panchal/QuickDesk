@@ -1,6 +1,9 @@
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const mongoose = require('mongoose');
 const User = require('../models/userModel');
+
+const VALID_ROLES = ['End User', 'Support Agent', 'Admin'];
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
@@ -10,10 +13,16 @@ const generateToken = (id) => {
 
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
 
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Please include all fields' });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters' });
     }
 
     const userExists = await User.findOne({ email });
@@ -30,68 +39,82 @@ const registerUser = async (req, res) => {
       password: hashedPassword,
     });
 
-    if (user) {
-      res.status(201).json({
-        _id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        token: generateToken(user._id),
-      });
-    } else {
-      res.status(400).json({ message: 'Invalid user data' });
-    }
+    return res.status(201).json({
+      _id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      token: generateToken(user._id),
+    });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ message: error.message });
+    }
+    console.error('Register error:', error.message);
+    return res.status(500).json({ message: 'Server error' });
   }
 };
 
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Please include email and password' });
+    }
 
     const user = await User.findOne({ email });
 
     if (user && (await bcrypt.compare(password, user.password))) {
-      res.status(200).json({
+      return res.status(200).json({
         _id: user.id,
         name: user.name,
         email: user.email,
         role: user.role,
         token: generateToken(user._id),
       });
-    } else {
-      res.status(400).json({ message: 'Invalid credentials' });
     }
+
+    return res.status(401).json({ message: 'Invalid email or password' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Login error:', error.message);
+    return res.status(500).json({ message: 'Server error' });
   }
 };
 
 const getMe = async (req, res) => {
-  res.status(200).json(req.user);
+  return res.status(200).json(req.user);
 };
 
 const getUsers = async (req, res) => {
   try {
-    const users = await User.find({}).select('-password');
-    res.status(200).json(users);
+    const users = await User.find({}).select('-password').sort({ createdAt: -1 });
+    return res.status(200).json(users);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Get users error:', error.message);
+    return res.status(500).json({ message: 'Server error' });
   }
 };
 
 const updateUserRole = async (req, res) => {
   try {
+    const { id } = req.params;
     const { role } = req.body;
 
-    const validRoles = ['End User', 'Support Agent', 'Admin'];
-    if (!role || !validRoles.includes(role)) {
-        return res.status(400).json({ message: 'Please provide a valid role' });
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid user ID' });
     }
 
-    const user = await User.findById(req.params.id);
+    if (!role || !VALID_ROLES.includes(role)) {
+      return res.status(400).json({ message: 'Please provide a valid role' });
+    }
 
+    if (id === req.user.id) {
+      return res.status(400).json({ message: 'You cannot change your own role' });
+    }
+
+    const user = await User.findById(id);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -99,11 +122,26 @@ const updateUserRole = async (req, res) => {
     user.role = role;
     await user.save();
 
-    const updatedUser = await User.findById(req.params.id).select('-password');
-    res.status(200).json(updatedUser);
-
+    const updatedUser = await User.findById(id).select('-password');
+    return res.status(200).json(updatedUser);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Update user role error:', error.message);
+    return res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const getAgents = async (req, res) => {
+  try {
+    if (req.user.role === 'End User') {
+      return res.status(403).json({ message: 'Not authorized to list support staff' });
+    }
+    const agents = await User.find({ role: { $in: ['Support Agent', 'Admin'] } })
+      .select('name email role')
+      .sort({ name: 1 });
+    return res.status(200).json(agents);
+  } catch (error) {
+    console.error('Get agents error:', error.message);
+    return res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -112,5 +150,6 @@ module.exports = {
   loginUser,
   getMe,
   getUsers,
+  getAgents,
   updateUserRole,
 };

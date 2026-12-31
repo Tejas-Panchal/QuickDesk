@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { login, reset } from '../features/auth/authSlice';
-import { Container, Typography, Box, TextField, Button, CircularProgress } from '@mui/material';
+import { Container, Typography, Box, TextField, Button } from '@mui/material';
 import LoginIcon from '@mui/icons-material/Login';
+import Spinner from '../components/Spinner';
 
 function Login() {
   const [formData, setFormData] = useState({
@@ -17,15 +18,12 @@ function Login() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const { user, isLoading, isError, isSuccess, message } = useSelector(
-    (state) => state.auth
-  );
+  const { user, isLoading, isError, isSuccess, message } = useSelector((state) => state.auth);
 
   useEffect(() => {
     if (isError) {
       toast.error(message);
     }
-    // Redirect when logged in
     if (isSuccess || user) {
       navigate('/');
     }
@@ -41,12 +39,15 @@ function Login() {
 
   const onSubmit = (e) => {
     e.preventDefault();
-    const userData = { email, password };
-    dispatch(login(userData));
+    if (!email.trim() || !password) {
+      toast.error('Please enter your email and password');
+      return;
+    }
+    dispatch(login({ email: email.trim(), password }));
   };
 
   if (isLoading) {
-    return <CircularProgress sx={{ display: 'block', margin: '100px auto' }} />;
+    return <Spinner />;
   }
 
   return (
@@ -55,12 +56,36 @@ function Login() {
         <Typography component="h1" variant="h5" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <LoginIcon /> Sign In
         </Typography>
-        <Box component="form" onSubmit={onSubmit} noValidate sx={{ mt: 1 }}>
-          <TextField margin="normal" required fullWidth id="email" label="Email Address" name="email" value={email} onChange={onChange} autoFocus />
-          <TextField margin="normal" required fullWidth name="password" label="Password" type="password" id="password" value={password} onChange={onChange} />
+        <Box component="form" onSubmit={onSubmit} noValidate sx={{ mt: 1, width: '100%' }}>
+          <TextField
+            margin="normal"
+            required
+            fullWidth
+            id="email"
+            label="Email Address"
+            name="email"
+            type="email"
+            value={email}
+            onChange={onChange}
+            autoFocus
+          />
+          <TextField
+            margin="normal"
+            required
+            fullWidth
+            name="password"
+            label="Password"
+            type="password"
+            id="password"
+            value={password}
+            onChange={onChange}
+          />
           <Button type="submit" fullWidth variant="contained" sx={{ mt: 3, mb: 2 }}>
             Sign In
           </Button>
+          <Typography variant="body2" align="center" color="text.secondary">
+            Don't have an account? <Link to="/register">Register</Link>
+          </Typography>
         </Box>
       </Box>
     </Container>

@@ -1,10 +1,16 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import authService from './authService';
 
-const user = JSON.parse(localStorage.getItem('user'));
+let user = null;
+try {
+  const stored = localStorage.getItem('user');
+  user = stored ? JSON.parse(stored) : null;
+} catch (error) {
+  localStorage.removeItem('user');
+}
 
 const initialState = {
-  user: user ? user : null,
+  user,
   isError: false,
   isSuccess: false,
   isLoading: false,
@@ -12,9 +18,9 @@ const initialState = {
 };
 
 // Register user
-export const register = createAsyncThunk('auth/register', async (user, thunkAPI) => {
+export const register = createAsyncThunk('auth/register', async (userData, thunkAPI) => {
   try {
-    return await authService.register(user);
+    return await authService.register(userData);
   } catch (error) {
     const message =
       (error.response && error.response.data && error.response.data.message) ||
@@ -25,20 +31,22 @@ export const register = createAsyncThunk('auth/register', async (user, thunkAPI)
 });
 
 // Login user
-export const login = createAsyncThunk('auth/login', async (user, thunkAPI) => {
-    try {
-        return await authService.login(user);
-    } catch (error) {
-        const message = (error.response && error.response.data && error.response.data.message) || error.message || error.toString();
-        return thunkAPI.rejectWithValue(message);
-    }
+export const login = createAsyncThunk('auth/login', async (userData, thunkAPI) => {
+  try {
+    return await authService.login(userData);
+  } catch (error) {
+    const message =
+      (error.response && error.response.data && error.response.data.message) ||
+      error.message ||
+      error.toString();
+    return thunkAPI.rejectWithValue(message);
+  }
 });
 
 // Logout user
 export const logout = createAsyncThunk('auth/logout', async () => {
-    await authService.logout();
-})
-
+  authService.logout();
+});
 
 export const authSlice = createSlice({
   name: 'auth',
@@ -82,8 +90,8 @@ export const authSlice = createSlice({
         state.user = null;
       })
       .addCase(logout.fulfilled, (state) => {
-          state.user = null;
-      })
+        state.user = null;
+      });
   },
 });
 

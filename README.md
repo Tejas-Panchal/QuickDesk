@@ -1,126 +1,70 @@
-# QuickDesk - A Full-Stack MERN Help Desk Application
+# QuickDesk — MERN Help Desk Application
 
-QuickDesk is a simple, easy-to-use help desk solution built with the MERN stack (MongoDB, Express.js, React, Node.js). It allows users to raise support tickets, and for support staff to manage and resolve them efficiently. The system aims to streamline communication between users and support teams without unnecessary complexity.
-
-This project was built as a comprehensive demonstration of modern full-stack web development, covering everything from backend API design and authentication to frontend state management and role-based UI.
-
-
-## Table of Contents
-
-- [Features](#features)
-- [System Architecture](#system-architecture)
-- [Technology Stack](#technology-stack)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation & Setup](#installation--setup)
-- [Usage](#usage)
-  - [User Roles](#user-roles)
-  - [API Endpoints](#api-endpoints)
-- [Deployment](#deployment)
-- [Future Improvements](#future-improvements)
+QuickDesk is a full-stack help desk ticketing application built with the MERN stack (MongoDB, Express.js, React, Node.js). It lets end users raise and track support tickets while support agents and admins manage assignments, priorities, statuses, categories, and user roles.
 
 ## Features
 
--   **User Authentication**: Secure user registration and login system using JSON Web Tokens (JWT). Passwords are encrypted with bcrypt.
--   **Role-Based Access Control**: Three distinct user roles with different permissions:
-    -   **End User**: Can create, view, and comment on their own tickets.
-    -   **Support Agent**: Can view all tickets, assign tickets, update status, and add comments.
-    -   **Admin**: Has all agent permissions, plus the ability to manage users and ticket categories.
--   **Ticket Management**: Full CRUD (Create, Read, Update) functionality for support tickets, including status changes (`Open`, `In Progress`, `Resolved`, `Closed`).
--   **Conversation Timeline**: A threaded view of all comments and updates on a ticket.
--   **File Attachments**: Users can upload image attachments to tickets, which are stored in the cloud via Cloudinary.
--   **Email Notifications**: Automatic email notifications (powered by SendGrid) are sent on ticket creation and when a support agent replies.
--   **Admin Dashboards**: Dedicated UIs for admins to manage users and ticket categories.
--   **Responsive UI**: A modern, responsive user interface built with Material-UI (MUI).
-
-## System Architecture
-
-The project is structured as a monorepo with two main packages:
-
--   **`/backend`**: A Node.js/Express.js RESTful API that handles all business logic, database interactions, and authentication.
--   **`/frontend`**: A React single-page application (SPA) that provides the user interface. It communicates with the backend via HTTP requests.
-
-## Technology Stack
-
-### Backend
-
--   **Node.js**: JavaScript runtime environment.
--   **Express.js**: Web framework for Node.js.
--   **MongoDB**: NoSQL database for data storage.
--   **Mongoose**: Object Data Modeling (ODM) library for MongoDB.
--   **JSON Web Token (JWT)**: For secure authentication.
--   **bcryptjs**: For password hashing.
--   **Cloudinary**: For cloud-based file storage.
--   **SendGrid**: For transactional email notifications.
--   **Multer**: Middleware for handling file uploads.
-
-### Frontend
-
--   **React**: JavaScript library for building user interfaces.
--   **Redux Toolkit**: For predictable and efficient global state management.
--   **React Router**: For client-side routing.
--   **Material-UI (MUI)**: For a comprehensive suite of UI components.
--   **Axios**: For making HTTP requests to the backend API.
--   **React-Toastify**: For user-friendly notifications.
+- **JWT Authentication**: Registration and login with bcrypt-hashed passwords, normalized emails, and protected routes.
+- **Role-Based Access Control (RBAC)**:
+  - **End User**: Create tickets with priority & attachments, search/filter their own tickets, and post comments.
+  - **Support Agent**: View/search/filter all tickets, assign/reassign/unassign tickets, update status & priority, and reply to users.
+  - **Admin**: All agent permissions plus user role management and ticket category management.
+- **Search, Filter & Pagination**: Filter tickets by keyword, status, priority, category, and assignee with server-side pagination.
+- **Analytics Dashboard**: Real-time MongoDB aggregation (`$facet` + `$group`) powering total, open, in progress, resolved, closed, and unassigned ticket counts.
+- **Ticket Priority**: Support for `Low`, `Medium`, `High`, and `Urgent` priorities across creation, filtering, listing, and detail views.
+- **File Attachments**: Authenticated JPG/PNG uploads (max 5 MB) stored in Cloudinary with automatic temp-file cleanup.
+- **Demo Seed Script**: Idempotent `backend/seed.js` script that populates demo accounts, categories, and realistic tickets.
 
 ## Getting Started
 
-Follow these instructions to get a copy of the project up and running on your local machine for development and testing purposes.
+### 1. Backend Setup
 
-### Prerequisites
+```bash
+git clone https://github.com/Tejas-Panchal/QuickDesk.git
+cd QuickDesk/backend
+npm install
+cp .env.example .env
+# Fill in MONGO_URI, JWT_SECRET, and Cloudinary credentials in .env
+npm run seed     # optional: populate demo users, categories, and tickets
+npm run server   # development (nodemon)
+# or: npm start  # production
+```
 
-You need to have the following software installed on your machine:
--   [Node.js](https://nodejs.org/) (v14 or higher)
--   [npm](https://www.npmjs.com/) (comes with Node.js)
--   [MongoDB](https://www.mongodb.com/try/download/community) (or a MongoDB Atlas account)
+### 2. Frontend Setup
 
-### Installation & Setup
+```bash
+cd ../frontend
+npm install
+npm start
+```
 
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/Tejas-Panchal/One_Piece_Odoo
-    cd one_piece_odoo
-    ```
+The frontend runs on `http://localhost:3000` (proxying `/api` to `http://localhost:5000`).
 
-2.  **Set up the Backend:**
-    ```bash
-    cd backend
-    npm install
-    ```
-    
-3.  **Set up the Frontend:**
-    ```bash
-    cd ../frontend
-    npm install
-    ```
-    The frontend is configured to proxy API requests to the backend running on `localhost:5000`.
+### Demo Accounts (created by `npm run seed`)
 
-4.  **Run the application:**
-    -   To start the backend server, run this from the `/backend` directory:
-        ```bash
-        npm run server
-        ```
-    -   To start the frontend development server, open a new terminal and run this from the `/frontend` directory:
-        ```bash
-        npm start
-        ```
-    The frontend will be available at `http://localhost:3000` and the backend at `http://localhost:5000`.
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@quickdesk.local` | `Admin@123` |
+| Support Agent | `agent@quickdesk.local` | `Agent@123` |
+| End User | `user@quickdesk.local` | `User@123` |
 
-## Usage
+## API Endpoints
 
-### User Roles
-
-After setting up the application, you can register a new user, which will have the `End User` role by default. To test other roles, you can manually change the `role` field for a user in your MongoDB database to `Support Agent` or `Admin`.
-
--   **Admin**: Has full access.
--   **Support Agent**: Can manage all tickets.
--   **End User**: Can only manage their own tickets.
-
-### API Endpoints
-
-The core API endpoints are documented within the source code using comments. You can use a tool like Postman to interact with them directly at `http://localhost:5000/api`.
-
--   `/api/users` - User registration, login, and management.
--   `/api/tickets` - Ticket creation and management.
--   `/api/categories` - Category management.
--   `/api/upload` - File uploads.
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/users/register` | Public | Register a new `End User` |
+| `POST` | `/api/users/login` | Public | Authenticate and receive JWT |
+| `GET` | `/api/users/me` | Auth | Get current user profile |
+| `GET` | `/api/users/agents` | Agent/Admin | List assignable support staff |
+| `GET` | `/api/users` | Admin | List all users |
+| `PUT` | `/api/users/:id/role` | Admin | Update a user's role |
+| `GET` | `/api/categories` | Public | List ticket categories |
+| `POST` | `/api/categories` | Admin | Create a category |
+| `PUT` | `/api/categories/:id` | Admin | Rename a category |
+| `DELETE` | `/api/categories/:id` | Admin | Delete an unused category |
+| `GET` | `/api/tickets/stats` | Auth | Aggregated ticket counts by status & priority |
+| `GET` | `/api/tickets` | Auth | List tickets (`?search=&status=&priority=&category=&page=&limit=`) |
+| `POST` | `/api/tickets` | Auth | Create a new ticket |
+| `GET` | `/api/tickets/:id` | Auth | Get single ticket with populated comments |
+| `PUT` | `/api/tickets/:id` | Auth | Comment (owner/staff), update status/priority/assignee (Agent/Admin) |
+| `POST` | `/api/upload` | Auth | Upload JPG/PNG attachment (max 5 MB) to Cloudinary |

@@ -28,7 +28,14 @@ const ticketSchema = new mongoose.Schema(
       enum: ['Open', 'In Progress', 'Resolved', 'Closed'],
       default: 'Open',
     },
-    
+
+    priority: {
+      type: String,
+      required: true,
+      enum: ['Low', 'Medium', 'High', 'Urgent'],
+      default: 'Medium',
+    },
+
     assignedTo: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User', 

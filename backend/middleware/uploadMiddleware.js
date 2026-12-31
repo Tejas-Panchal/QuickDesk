@@ -1,10 +1,8 @@
 const multer = require('multer');
 const path = require('path');
 
-// Configure Multer storage
-const storage = multer.diskStorage({}); // Use disk storage (temporary)
+const storage = multer.diskStorage({});
 
-// File validation
 function checkFileType(file, cb) {
   const filetypes = /jpeg|jpg|png/;
   const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
@@ -12,13 +10,15 @@ function checkFileType(file, cb) {
 
   if (mimetype && extname) {
     return cb(null, true);
-  } else {
-    cb('Error: Images Only!');
   }
+  return cb(new Error('Only JPG, JPEG, and PNG images are allowed'));
 }
 
 const upload = multer({
   storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5 MB
+  },
   fileFilter: function (req, file, cb) {
     checkFileType(file, cb);
   },

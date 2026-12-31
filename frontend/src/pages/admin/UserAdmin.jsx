@@ -2,8 +2,22 @@ import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { toast } from 'react-toastify';
 import { getUsers, updateUserRole, reset } from '../../features/admin/adminSlice';
-import { Container, Typography, CircularProgress, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Select, MenuItem, FormControl } from '@mui/material';
+import {
+  Container,
+  Typography,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Select,
+  MenuItem,
+  FormControl,
+} from '@mui/material';
 import BackButton from '../../components/BackButton';
+import Spinner from '../../components/Spinner';
 
 function UserAdmin() {
   const dispatch = useDispatch();
@@ -11,29 +25,31 @@ function UserAdmin() {
   const { user: loggedInUser } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    if (isError) {
-      toast.error(message);
-    }
     dispatch(getUsers());
-
     return () => {
       dispatch(reset());
     };
-  }, [dispatch, isError, message]);
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (isError && message) {
+      toast.error(message);
+    }
+  }, [isError, message]);
 
   const handleRoleChange = (userId, newRole) => {
     dispatch(updateUserRole({ userId, roleData: { role: newRole } }))
-        .unwrap()
-        .then(() => {
-            toast.success('User role updated successfully!');
-        })
-        .catch((error) => {
-            toast.error(`Failed to update role: ${error}`);
-        });
+      .unwrap()
+      .then(() => {
+        toast.success('User role updated successfully!');
+      })
+      .catch((error) => {
+        toast.error(`Failed to update role: ${error}`);
+      });
   };
 
   if (isLoading) {
-    return <CircularProgress sx={{ display: 'block', margin: '100px auto' }} />;
+    return <Spinner />;
   }
 
   return (
@@ -65,12 +81,11 @@ function UserAdmin() {
                     <Select
                       value={user.role}
                       onChange={(e) => handleRoleChange(user._id, e.target.value)}
-                      // Disable the dropdown for the currently logged-in admin to prevent self-lockout
-                      disabled={user._id === loggedInUser._id}
+                      disabled={user._id === loggedInUser?._id}
                     >
-                      <MenuItem value={'End User'}>End User</MenuItem>
-                      <MenuItem value={'Support Agent'}>Support Agent</MenuItem>
-                      <MenuItem value={'Admin'}>Admin</MenuItem>
+                      <MenuItem value="End User">End User</MenuItem>
+                      <MenuItem value="Support Agent">Support Agent</MenuItem>
+                      <MenuItem value="Admin">Admin</MenuItem>
                     </Select>
                   </FormControl>
                 </TableCell>

@@ -1,23 +1,30 @@
+const fs = require('fs');
 const cloudinary = require('../config/cloudinaryConfig');
 
-const uploadFile = async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ message: 'No file uploaded.' });
-    }
+const cleanupTempFile = (filePath) => {
+  if (!filePath) return;
+  fs.unlink(filePath, () => {});
+};
 
-    // The file is available at req.file.path thanks to Multer
+const uploadFile = async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ message: 'No file uploaded' });
+  }
+
+  try {
     const result = await cloudinary.uploader.upload(req.file.path, {
-        folder: 'quickdesk_attachments', // Optional: saves files in a specific folder in Cloudinary
+      folder: 'quickdesk_attachments',
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       message: 'File uploaded successfully',
-      url: result.secure_url, // The secure URL of the uploaded file
+      url: result.secure_url,
     });
   } catch (error) {
-    console.error('Cloudinary Upload Error:', error);
-    res.status(500).json({ message: 'Error uploading file.', error: error.message });
+    console.error('Cloudinary Upload Error:', error.message);
+    return res.status(500).json({ message: 'Error uploading file' });
+  } finally {
+    cleanupTempFile(req.file.path);
   }
 };
 
