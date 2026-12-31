@@ -6,6 +6,8 @@ const initialState = {
   pagination: { page: 1, limit: 9, total: 0, totalPages: 1 },
   stats: null,
   agents: [],
+  notifications: [],
+  unreadCount: 0,
   ticket: {},
   categories: [],
   isError: false,
@@ -82,12 +84,69 @@ export const updateTicket = createAsyncThunk(
   }
 );
 
+export const voteTicket = createAsyncThunk(
+  'tickets/vote',
+  async ({ ticketId, value }, thunkAPI) => {
+    try {
+      const token = thunkAPI.getState().auth.user.token;
+      return await ticketService.voteTicket(ticketId, value, token);
+    } catch (error) {
+      return thunkAPI.rejectWithValue(extractError(error));
+    }
+  }
+);
+
+export const getNotifications = createAsyncThunk('tickets/getNotifications', async (_, thunkAPI) => {
+  try {
+    const token = thunkAPI.getState().auth.user.token;
+    return await ticketService.getNotifications(token);
+  } catch (error) {
+    return thunkAPI.rejectWithValue(extractError(error));
+  }
+});
+
+export const markNotificationRead = createAsyncThunk(
+  'tickets/markNotificationRead',
+  async (notificationId, thunkAPI) => {
+    try {
+      const token = thunkAPI.getState().auth.user.token;
+      return await ticketService.markNotificationRead(notificationId, token);
+    } catch (error) {
+      return thunkAPI.rejectWithValue(extractError(error));
+    }
+  }
+);
+
+export const markAllNotificationsRead = createAsyncThunk(
+  'tickets/markAllNotificationsRead',
+  async (_, thunkAPI) => {
+    try {
+      const token = thunkAPI.getState().auth.user.token;
+      return await ticketService.markAllNotificationsRead(token);
+    } catch (error) {
+      return thunkAPI.rejectWithValue(extractError(error));
+    }
+  }
+);
+
 export const createCategory = createAsyncThunk(
   'tickets/createCategory',
   async (categoryData, thunkAPI) => {
     try {
       const token = thunkAPI.getState().auth.user.token;
       return await ticketService.createCategory(categoryData, token);
+    } catch (error) {
+      return thunkAPI.rejectWithValue(extractError(error));
+    }
+  }
+);
+
+export const updateCategory = createAsyncThunk(
+  'tickets/updateCategory',
+  async ({ id, name }, thunkAPI) => {
+    try {
+      const token = thunkAPI.getState().auth.user.token;
+      return await ticketService.updateCategory(id, { name }, token);
     } catch (error) {
       return thunkAPI.rejectWithValue(extractError(error));
     }
@@ -102,6 +161,14 @@ export const deleteCategory = createAsyncThunk('tickets/deleteCategory', async (
     return thunkAPI.rejectWithValue(extractError(error));
   }
 });
+
+const replaceTicketInState = (state, updated) => {
+  const index = state.tickets.findIndex((t) => t._id === updated._id);
+  if (index !== -1) {
+    state.tickets[index] = updated;
+  }
+  state.ticket = updated;
+};
 
 export const ticketSlice = createSlice({
   name: 'ticket',
@@ -178,11 +245,27 @@ export const ticketSlice = createSlice({
       })
       .addCase(updateTicket.fulfilled, (state, action) => {
         state.isLoading = false;
-        const index = state.tickets.findIndex((t) => t._id === action.payload._id);
-        if (index !== -1) {
-          state.tickets[index] = action.payload;
+        replaceTicketInState(state, action.payload);
+      })
+      .addCase(voteTicket.fulfilled, (state, action) => {
+        replaceTicketInState(state, action.payload);
+      })
+      .addCase(getNotifications.fulfilled, (state, action) => {
+        state.notifications = action.payload.notifications || [];
+        state.unreadCount = action.payload.unreadCount || 0;
+      })
+      .addCase(markNotificationRead.fulfilled, (state, action) => {
+        const target = state.notifications.find((n) => n._id === action.payload._id);
+        if (target && !target.read) {
+          target.read = true;
+          state.unreadCount = Math.max(0, state.unreadCount - 1);
         }
-        state.ticket = action.payload;
+      })
+      .addCase(markAllNotificationsRead.fulfilled, (state) => {
+        state.notifications.forEach((n) => {
+          n.read = true;
+        });
+        state.unreadCount = 0;
       })
       .addCase(createCategory.pending, (state) => {
         state.isLoading = true;
@@ -194,6 +277,21 @@ export const ticketSlice = createSlice({
         state.message = 'Category created successfully';
       })
       .addCase(createCategory.rejected, (state, action) => {
+        state.isLoading = false;
+        state.isError = true;
+        state.message = action.payload;
+      })
+      .addCase(updateCategory.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(updateCategory.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.isSuccess = true;
+        const idx = state.categories.findIndex((cat) => cat._id === action.payload._id);
+        if (idx !== -1) state.categories[idx] = action.payload;
+        state.message = 'Category updated successfully';
+      })
+      .addCase(updateCategory.rejected, (state, action) => {
         state.isLoading = false;
         state.isError = true;
         state.message = action.payload;

@@ -3,18 +3,33 @@ import { useSelector, useDispatch } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { login, reset } from '../features/auth/authSlice';
-import { Container, Typography, Box, TextField, Button } from '@mui/material';
-import LoginIcon from '@mui/icons-material/Login';
+import {
+  Container,
+  Typography,
+  Box,
+  TextField,
+  Button,
+  Paper,
+  InputAdornment,
+  IconButton,
+  Divider,
+} from '@mui/material';
+import SupportAgentIcon from '@mui/icons-material/SupportAgent';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import Spinner from '../components/Spinner';
 
+const DEMO_ACCOUNTS = [
+  { role: 'Admin', email: 'admin@quickdesk.local', pass: 'Admin@123' },
+  { role: 'Agent', email: 'agent@quickdesk.local', pass: 'Agent@123' },
+  { role: 'User', email: 'user@quickdesk.local', pass: 'User@123' },
+];
+
 function Login() {
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-  });
+  const [formData, setFormData] = useState({ email: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
 
   const { email, password } = formData;
-
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
@@ -51,12 +66,33 @@ function Login() {
   }
 
   return (
-    <Container component="main" maxWidth="xs">
-      <Box sx={{ marginTop: 8, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <Typography component="h1" variant="h5" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <LoginIcon /> Sign In
-        </Typography>
-        <Box component="form" onSubmit={onSubmit} noValidate sx={{ mt: 1, width: '100%' }}>
+    <Container component="main" maxWidth="xs" sx={{ pt: { xs: 2, sm: 6 } }}>
+      <Paper sx={{ p: { xs: 3, sm: 4 }, borderRadius: 3 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 3 }}>
+          <Box
+            sx={{
+              width: 48,
+              height: 48,
+              borderRadius: 2.5,
+              background: 'linear-gradient(135deg, #4f46e5 0%, #0284c7 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#fff',
+              mb: 1.5,
+            }}
+          >
+            <SupportAgentIcon />
+          </Box>
+          <Typography component="h1" variant="h5" fontWeight={700}>
+            Welcome back
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Sign in to your QuickDesk workspace
+          </Typography>
+        </Box>
+
+        <Box component="form" onSubmit={onSubmit} noValidate>
           <TextField
             margin="normal"
             required
@@ -75,19 +111,57 @@ function Login() {
             fullWidth
             name="password"
             label="Password"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             id="password"
             value={password}
             onChange={onChange}
+            slotProps={{
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      size="small"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      edge="end"
+                    >
+                      {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
+            }}
           />
-          <Button type="submit" fullWidth variant="contained" sx={{ mt: 3, mb: 2 }}>
+          <Button type="submit" fullWidth variant="contained" size="large" sx={{ mt: 2.5, mb: 2 }}>
             Sign In
           </Button>
           <Typography variant="body2" align="center" color="text.secondary">
-            Don't have an account? <Link to="/register">Register</Link>
+            Don't have an account?{' '}
+            <Box component={Link} to="/register" sx={{ color: 'primary.main', fontWeight: 600 }}>
+              Create one
+            </Box>
           </Typography>
         </Box>
-      </Box>
+
+        <Divider sx={{ my: 2.5 }}>
+          <Typography variant="caption" color="text.secondary">
+            Demo quick-fill
+          </Typography>
+        </Divider>
+        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center', flexWrap: 'wrap' }}>
+          {DEMO_ACCOUNTS.map((acc) => (
+            <Button
+              key={acc.role}
+              size="small"
+              variant="outlined"
+              color="inherit"
+              onClick={() => setFormData({ email: acc.email, password: acc.pass })}
+            >
+              {acc.role}
+            </Button>
+          ))}
+        </Box>
+      </Paper>
     </Container>
   );
 }

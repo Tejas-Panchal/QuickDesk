@@ -3,6 +3,7 @@ import axios from 'axios';
 const API_URL = '/api/tickets/';
 const CATEGORY_API_URL = '/api/categories/';
 const USERS_API_URL = '/api/users/';
+const NOTIFICATIONS_API_URL = '/api/notifications/';
 
 const authConfig = (token) => ({
   headers: {
@@ -21,11 +22,10 @@ const createTicket = async (ticketData, token) => {
 };
 
 const getTickets = async (params = {}, token) => {
-  const config = {
+  const response = await axios.get(API_URL, {
     ...authConfig(token),
     params,
-  };
-  const response = await axios.get(API_URL, config);
+  });
   return response.data;
 };
 
@@ -49,6 +49,30 @@ const updateTicket = async (ticketId, updateData, token) => {
   return response.data;
 };
 
+const voteTicket = async (ticketId, value, token) => {
+  const response = await axios.post(API_URL + ticketId + '/vote', { value }, authConfig(token));
+  return response.data;
+};
+
+const getNotifications = async (token) => {
+  const response = await axios.get(NOTIFICATIONS_API_URL, authConfig(token));
+  return response.data;
+};
+
+const markNotificationRead = async (notificationId, token) => {
+  const response = await axios.put(
+    NOTIFICATIONS_API_URL + notificationId + '/read',
+    {},
+    authConfig(token)
+  );
+  return response.data;
+};
+
+const markAllNotificationsRead = async (token) => {
+  const response = await axios.put(NOTIFICATIONS_API_URL + 'read-all', {}, authConfig(token));
+  return response.data;
+};
+
 const deleteCategory = async (categoryId, token) => {
   const response = await axios.delete(CATEGORY_API_URL + categoryId, authConfig(token));
   return response.data;
@@ -56,6 +80,11 @@ const deleteCategory = async (categoryId, token) => {
 
 const createCategory = async (categoryData, token) => {
   const response = await axios.post(CATEGORY_API_URL, categoryData, authConfig(token));
+  return response.data;
+};
+
+const updateCategory = async (categoryId, categoryData, token) => {
+  const response = await axios.put(CATEGORY_API_URL + categoryId, categoryData, authConfig(token));
   return response.data;
 };
 
@@ -67,8 +96,13 @@ const ticketService = {
   getAgents,
   getTicket,
   updateTicket,
+  voteTicket,
+  getNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
   deleteCategory,
   createCategory,
+  updateCategory,
 };
 
 export default ticketService;

@@ -1,14 +1,26 @@
-import { useNavigate } from 'react-router-dom';
 import { Button } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
-const BackButton = () => {
+function BackButton({ to, label = 'Back' }) {
   const navigate = useNavigate();
+
   return (
-    <Button onClick={() => navigate(-1)} startIcon={<ArrowBackIcon />} sx={{ mb: 2 }}>
-      Back
+    <Button
+      size="small"
+      color="inherit"
+      startIcon={<ArrowBackIcon fontSize="small" />}
+      onClick={() => (to ? navigate(to) : navigate(-1))}
+      sx={{
+        mb: 2,
+        color: 'text.secondary',
+        px: 1,
+        '&:hover': { color: 'text.primary' },
+      }}
+    >
+      {label}
     </Button>
   );
-};
+}
 
 export default BackButton;
